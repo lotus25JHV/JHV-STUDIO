@@ -1,0 +1,340 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Reusable Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'lotusvera55@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() <= 1000 && (
+        url == '' ||
+        url.matches('^https://.*') ||
+        url.matches('^http://.*') ||
+        url.matches('^/src/assets/.*') ||
+        url.matches('^/assets/.*')
+      );
+    }
+
+    function isValidPlatformList(list) {
+      return list is list &&
+        list.size() >= 1 &&
+        list.size() <= 6 &&
+        list[0] is string &&
+        list[0].size() <= 30;
+    }
+
+    function isValidSkillsList(list) {
+      return list is list &&
+        list.size() >= 1 &&
+        list.size() <= 10 &&
+        list[0] is string &&
+        list[0].size() <= 30;
+    }
+
+    function isValidOptionalScreenshots(data) {
+      return !('screenshots' in data) || (
+        data.screenshots is list &&
+        data.screenshots.size() <= 6 &&
+        (data.screenshots.size() == 0 || isSafeUrl(data.screenshots[0]))
+      );
+    }
+
+    function isValidOptionalHistory(data) {
+      return !('releaseHistory' in data) || (
+        data.releaseHistory is list &&
+        data.releaseHistory.size() <= 8 &&
+        (data.releaseHistory.size() == 0 || data.releaseHistory[0] is map)
+      );
+    }
+
+    function isValidOptionalVideoUrl(data) {
+      return !('videoUrl' in data) || (isSafeUrl(data.videoUrl) && data.videoUrl.size() <= 500);
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'subtitle', 'description', 'category',
+          'platforms', 'version', 'sizeMb', 'rating', 'downloads',
+          'starsCount', 'ageRating', 'actionType', 'actionLabel',
+          'coverUrl', 'heroUrl', 'downloadUrl', 'playUrl', 'changelog',
+          'featured', 'buildStatus', 'coverTheme', 'ownerId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subtitle', 'description', 'category',
+          'platforms', 'version', 'sizeMb', 'rating', 'downloads',
+          'starsCount', 'ageRating', 'actionType', 'actionLabel',
+          'coverUrl', 'heroUrl', 'downloadUrl', 'playUrl', 'videoUrl',
+          'screenshots', 'releaseHistory', 'changelog',
+          'featured', 'buildStatus', 'coverTheme', 'ownerId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 220 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+        data.category in ['4x4 Racing', 'Water Skate', '3D Simulators', 'Android APK', 'HTML5'] &&
+        isValidPlatformList(data.platforms) &&
+        data.version is string && data.version.size() >= 1 && data.version.size() <= 20 &&
+        data.sizeMb is number && data.sizeMb >= 0 && data.sizeMb <= 50000 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.downloads is number && data.downloads >= 0 &&
+        data.starsCount is number && data.starsCount >= 0 &&
+        data.ageRating is string && data.ageRating.size() >= 1 && data.ageRating.size() <= 8 &&
+        data.actionType in ['download', 'play', 'sim'] &&
+        data.actionLabel is string && data.actionLabel.size() >= 2 && data.actionLabel.size() <= 30 &&
+        isSafeUrl(data.coverUrl) &&
+        isSafeUrl(data.heroUrl) &&
+        isSafeUrl(data.downloadUrl) &&
+        isSafeUrl(data.playUrl) &&
+        isValidOptionalVideoUrl(data) &&
+        isValidOptionalScreenshots(data) &&
+        isValidOptionalHistory(data) &&
+        data.changelog is string && data.changelog.size() <= 1000 &&
+        data.featured is bool &&
+        data.buildStatus in ['passing', 'building', 'draft'] &&
+        data.coverTheme in ['amber', 'teal', 'navy', 'rose', 'emerald', 'slate'] &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudioConfig(data) {
+      return data.keys().hasAll([
+          'id', 'studioName', 'studioTagline', 'developerName', 'roleLabel',
+          'skills', 'githubUrl', 'twitterUrl', 'portfolioUrl',
+          'installBaseUrl', 'storageLimitGb', 'weeklyDownloads',
+          'ownerId', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'studioName', 'studioTagline', 'developerName', 'roleLabel',
+          'skills', 'githubUrl', 'twitterUrl', 'portfolioUrl',
+          'installBaseUrl', 'storageLimitGb', 'weeklyDownloads',
+          'ownerId', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.studioName is string && data.studioName.size() >= 2 && data.studioName.size() <= 60 &&
+        data.studioTagline is string && data.studioTagline.size() >= 2 && data.studioTagline.size() <= 80 &&
+        data.developerName is string && data.developerName.size() >= 2 && data.developerName.size() <= 60 &&
+        data.roleLabel is string && data.roleLabel.size() >= 2 && data.roleLabel.size() <= 40 &&
+        isValidSkillsList(data.skills) &&
+        isSafeUrl(data.githubUrl) && data.githubUrl.size() <= 300 &&
+        isSafeUrl(data.twitterUrl) && data.twitterUrl.size() <= 300 &&
+        isSafeUrl(data.portfolioUrl) && data.portfolioUrl.size() <= 300 &&
+        isSafeUrl(data.installBaseUrl) && data.installBaseUrl.size() <= 300 &&
+        data.storageLimitGb is number && data.storageLimitGb >= 1 && data.storageLimitGb <= 1000 &&
+        data.weeklyDownloads is number && data.weeklyDownloads >= 0 &&
+        isValidId(data.ownerId) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProjectStar(data) {
+      return data.keys().hasAll(['projectId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['projectId', 'userId', 'createdAt']) &&
+        isValidId(data.projectId) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidProjectFeedback(data) {
+      return data.keys().hasAll(['projectId', 'authorId', 'authorName', 'rating', 'comment', 'createdAt']) &&
+        data.keys().hasOnly(['projectId', 'authorId', 'authorName', 'rating', 'comment', 'createdAt']) &&
+        isValidId(data.projectId) &&
+        isValidId(data.authorId) &&
+        data.authorId == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 2 && data.comment.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBugReport(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'projectId', 'projectTitle', 'kind', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['authorId', 'authorName', 'projectId', 'projectTitle', 'kind', 'message', 'status', 'createdAt']) &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.projectId is string && data.projectId.size() <= 128 &&
+        data.projectTitle is string && data.projectTitle.size() <= 80 &&
+        data.kind in ['bug', 'suggestion', 'contact'] &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1000 &&
+        data.status in ['open', 'resolved'] &&
+        data.createdAt is timestamp;
+    }
+
+    // ---------- Admins Lookup (Read-Only for Self) ----------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- Public Storefront Projects ----------
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if resource.data.buildStatus != 'draft' || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().id == projectId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Admin edits project metadata
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'description', 'category', 'platforms',
+            'version', 'sizeMb', 'rating', 'downloads', 'starsCount',
+            'ageRating', 'actionType', 'actionLabel', 'coverUrl', 'heroUrl',
+            'downloadUrl', 'playUrl', 'videoUrl', 'screenshots',
+            'releaseHistory', 'changelog', 'featured', 'buildStatus',
+            'coverTheme', 'updatedAt'
+          ])) ||
+          // Tier 2a: Verified user atomically stars a project (+1)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['starsCount', 'updatedAt']) &&
+            incoming().starsCount == existing().starsCount + 1 &&
+            !exists(/databases/$(database)/documents/projectStars/$(projectId + '_' + request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/projectStars/$(projectId + '_' + request.auth.uid))) ||
+          // Tier 2b: Verified user atomically unstars a project (-1)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['starsCount', 'updatedAt']) &&
+            incoming().starsCount == existing().starsCount - 1 &&
+            exists(/databases/$(database)/documents/projectStars/$(projectId + '_' + request.auth.uid)) &&
+            !existsAfter(/databases/$(database)/documents/projectStars/$(projectId + '_' + request.auth.uid))) ||
+          // Tier 2c: Verified user increments download counter by exactly +1
+          (incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'updatedAt']) &&
+            incoming().downloads == existing().downloads + 1)
+        );
+
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // ---------- Public Studio Config ----------
+    match /studioConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if resource.data.id == 'main' || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        isValidStudioConfig(incoming()) &&
+        incoming().id == configId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidStudioConfig(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'studioName', 'studioTagline', 'developerName', 'roleLabel',
+          'skills', 'githubUrl', 'twitterUrl', 'portfolioUrl',
+          'installBaseUrl', 'storageLimitGb', 'weeklyDownloads', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ---------- Per-User Project Stars ----------
+    match /projectStars/{starId} {
+      allow get: if isSignedIn() && isValidId(starId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerified() &&
+        isValidId(starId) &&
+        isValidProjectStar(incoming()) &&
+        starId == incoming().projectId + '_' + request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/projects/$(incoming().projectId)) &&
+        getAfter(/databases/$(database)/documents/projects/$(incoming().projectId)).data.starsCount ==
+          get(/databases/$(database)/documents/projects/$(incoming().projectId)).data.starsCount + 1;
+
+      allow update: if false;
+
+      allow delete: if isVerified() &&
+        isValidId(starId) &&
+        existing().userId == request.auth.uid &&
+        exists(/databases/$(database)/documents/projects/$(existing().projectId)) &&
+        getAfter(/databases/$(database)/documents/projects/$(existing().projectId)).data.starsCount ==
+          get(/databases/$(database)/documents/projects/$(existing().projectId)).data.starsCount - 1;
+    }
+
+    // ---------- Public Project Reviews / Feedback ----------
+    match /projectFeedback/{feedbackId} {
+      allow get: if isValidId(feedbackId);
+      allow list: if resource.data.projectId is string && resource.data.projectId.size() > 0;
+
+      allow create: if isVerified() &&
+        isValidId(feedbackId) &&
+        isValidProjectFeedback(incoming()) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/projects/$(incoming().projectId));
+
+      allow update: if false;
+
+      allow delete: if isVerified() &&
+        isValidId(feedbackId) &&
+        (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // ---------- Private Contact / Bug Reports ----------
+    match /bugReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().authorId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid);
+
+      allow create: if isVerified() &&
+        isValidId(reportId) &&
+        isValidBugReport(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(reportId) &&
+        isValidBugReport(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A published game, 3D simulator, Android APK, or HTML5 application in the JHV STUDIO catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "subtitle": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["4x4 Racing", "Water Skate", "3D Simulators", "Android APK", "HTML5"] },
+        "platforms": { "type": "array", "description": "Up to 6 platform tags such as Android APK, HTML5, PC." },
+        "version": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "sizeMb": { "type": "number" },
+        "rating": { "type": "number" },
+        "downloads": { "type": "number" },
+        "starsCount": { "type": "number" },
+        "ageRating": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "actionType": { "type": "string", "enum": ["download", "play", "sim"] },
+        "actionLabel": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "coverUrl": { "type": "string", "maxLength": 1000 },
+        "heroUrl": { "type": "string", "maxLength": 1000 },
+        "downloadUrl": { "type": "string", "maxLength": 1000 },
+        "playUrl": { "type": "string", "maxLength": 1000 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "screenshots": { "type": "array", "description": "Up to 6 screenshot URLs for project gallery." },
+        "releaseHistory": { "type": "array", "description": "Up to 8 historical version release notes." },
+        "changelog": { "type": "string", "maxLength": 1000 },
+        "featured": { "type": "boolean" },
+        "buildStatus": { "type": "string", "enum": ["passing", "building", "draft"] },
+        "coverTheme": { "type": "string", "enum": ["amber", "teal", "navy", "rose", "emerald", "slate"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "description",
+        "category",
+        "platforms",
+        "version",
+        "sizeMb",
+        "rating",
+        "downloads",
+        "starsCount",
+        "ageRating",
+        "actionType",
+        "actionLabel",
+        "coverUrl",
+        "heroUrl",
+        "downloadUrl",
+        "playUrl",
+        "changelog",
+        "featured",
+        "buildStatus",
+        "coverTheme",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioConfig": {
+      "title": "StudioConfig",
+      "description": "Public studio profile, developer bio, social links, and hosting quota metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studioName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "studioTagline": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "developerName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "roleLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "skills": { "type": "array", "description": "Up to 10 developer technology tags." },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "twitterUrl": { "type": "string", "maxLength": 300 },
+        "portfolioUrl": { "type": "string", "maxLength": 300 },
+        "installBaseUrl": { "type": "string", "maxLength": 300 },
+        "storageLimitGb": { "type": "number" },
+        "weeklyDownloads": { "type": "number" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "studioName",
+        "studioTagline",
+        "developerName",
+        "roleLabel",
+        "skills",
+        "githubUrl",
+        "twitterUrl",
+        "portfolioUrl",
+        "installBaseUrl",
+        "storageLimitGb",
+        "weeklyDownloads",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "ProjectStar": {
+      "title": "ProjectStar",
+      "description": "Tracks a verified user's star on a specific project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "userId", "createdAt"]
+    },
+    "ProjectFeedback": {
+      "title": "ProjectFeedback",
+      "description": "Public comment and rating submitted by a signed-in user on a project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "authorId", "authorName", "rating", "comment", "createdAt"]
+    },
+    "BugReport": {
+      "title": "BugReport",
+      "description": "Private suggestion or bug report submitted by a user to the studio admin.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "projectTitle": { "type": "string", "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["bug", "suggestion", "contact"] },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "projectId", "projectTitle", "kind", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Public catalog of published games, simulators, and apps."
+    },
+    "/studioConfig/{configId}": {
+      "schema": { "$ref": "#/entities/StudioConfig" },
+      "description": "Public studio profile metadata and storage configuration."
+    },
+    "/projectStars/{starId}": {
+      "schema": { "$ref": "#/entities/ProjectStar" },
+      "description": "Per-user star records ensuring one star per user per project."
+    },
+    "/projectFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/ProjectFeedback" },
+      "description": "User reviews and ratings attached to published projects."
+    },
+    "/bugReports/{reportId}": {
+      "schema": { "$ref": "#/entities/BugReport" },
+      "description": "Bug reports, suggestions, and contact messages sent to the developer."
+    }
+  }
+}

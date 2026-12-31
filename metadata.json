@@ -1,0 +1,6 @@
+{
+  "name": "JHV STUDIO",
+  "description": "Plataforma para subir, gestionar, probar y descargar juegos, simuladores 3D y aplicaciones Android APK o HTML5.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
