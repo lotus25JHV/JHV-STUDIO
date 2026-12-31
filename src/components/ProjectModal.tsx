@@ -32,6 +32,8 @@ interface ProjectModalProps {
   isAdmin: boolean;
   isStarred: boolean;
   isLiveDb: boolean;
+  displayRating?: number;
+  ratingVotes?: number;
   onClose: () => void;
   onPrimaryAction: (project: ProjectItem) => void;
   onPlayEmbedded: (project: ProjectItem) => void;
@@ -40,6 +42,7 @@ interface ProjectModalProps {
   onEdit: (project: ProjectItem) => void;
   onDelete: (project: ProjectItem) => void;
   onRequireLogin: () => void;
+  onFeedbackChange?: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -49,6 +52,8 @@ export function ProjectModal({
   isAdmin,
   isStarred,
   isLiveDb,
+  displayRating,
+  ratingVotes,
   onClose,
   onPrimaryAction,
   onPlayEmbedded,
@@ -57,6 +62,7 @@ export function ProjectModal({
   onEdit,
   onDelete,
   onRequireLogin,
+  onFeedbackChange,
   onToast,
 }: ProjectModalProps) {
   const [reviews, setReviews] = useState<ProjectFeedback[]>([]);
@@ -117,6 +123,12 @@ export function ProjectModal({
 
   const isApk = isApkProject(project);
   const currentImg = gallery[activeImageIdx] || gallery[0] || '';
+  const liveCount = reviews.length;
+  const effectiveRating =
+    liveCount > 0
+      ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / liveCount) * 10) / 10
+      : (displayRating ?? project.rating);
+  const effectiveVotes = liveCount > 0 ? liveCount : (ratingVotes ?? 0);
   const shareUrl =
     project.downloadUrl ||
     project.playUrl ||
@@ -153,6 +165,7 @@ export function ProjectModal({
       setReviews((prev) => [created, ...prev]);
       setCommentText('');
       setRatingVal(5);
+      onFeedbackChange?.();
     } finally {
       setSending(false);
     }
@@ -161,6 +174,7 @@ export function ProjectModal({
   const handleDeleteReview = async (id: string) => {
     await deleteProjectFeedback(id);
     setReviews((prev) => prev.filter((r) => r.id !== id));
+    onFeedbackChange?.();
   };
 
   const history = project.releaseHistory || [];
@@ -224,10 +238,17 @@ export function ProjectModal({
               <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-white/95">
                 <span>{project.sizeMb} MB</span>
                 <span>·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 fill-[#FBD14B] text-[#FBD14B]" />
-                  {project.rating.toFixed(1)}
-                </span>
+                {effectiveRating > 0 ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 fill-[#FBD14B] text-[#FBD14B]" />
+                    {effectiveRating.toFixed(1)}
+                    {effectiveVotes > 0 && (
+                      <span className="opacity-80">({effectiveVotes})</span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="opacity-85">Sin valoraciones</span>
+                )}
                 <span>·</span>
                 <span>{project.downloads.toLocaleString('es-ES')} descargas</span>
               </div>

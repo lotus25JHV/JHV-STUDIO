@@ -57,7 +57,7 @@ export function UploadProjectModal({
   const [platforms, setPlatforms] = useState<string[]>(['Android APK']);
   const [version, setVersion] = useState('v1.0');
   const [sizeMb, setSizeMb] = useState('45');
-  const [rating, setRating] = useState('4.9');
+  const [rating, setRating] = useState('0');
   const [ageRating, setAgeRating] = useState('3');
   const [actionType, setActionType] = useState<ActionType>('download');
   const [actionLabel, setActionLabel] = useState('Descargar APK');
@@ -114,7 +114,7 @@ export function UploadProjectModal({
       setPlatforms(['Android APK']);
       setVersion('v1.0');
       setSizeMb('40');
-      setRating('4.9');
+      setRating('0');
       setAgeRating('3');
       setActionType('download');
       setActionLabel('Descargar APK');
@@ -264,7 +264,7 @@ export function UploadProjectModal({
           platforms,
           version,
           sizeMb: Number(sizeMb) || 0,
-          rating: Math.max(0, Math.min(5, Number(rating) || 4.8)),
+          rating: Math.max(0, Math.min(5, Number(rating) || 0)),
           ageRating,
           actionType,
           actionLabel,

@@ -7,6 +7,7 @@ import { BlueprintFallbackCover } from './StudioIllustrations';
 interface ProjectCardProps {
   project: ProjectItem;
   studioName: string;
+  displayRating?: number;
   onInspect: (project: ProjectItem) => void;
   onPrimaryAction: (project: ProjectItem) => void;
   onOpenQr: (project: ProjectItem) => void;
@@ -33,6 +34,7 @@ const HEADER_BAR_STYLES: Record<string, string> = {
 export function ProjectCard({
   project,
   studioName,
+  displayRating,
   onInspect,
   onPrimaryAction,
   onOpenQr,
@@ -45,6 +47,7 @@ export function ProjectCard({
   const barStyle = HEADER_BAR_STYLES[project.coverTheme] || HEADER_BAR_STYLES.amber;
   const platformShort = project.platforms.slice(0, 2).join(' / ');
   const isApk = isApkProject(project);
+  const effectiveRating = displayRating ?? project.rating;
 
   return (
     <article className="group flex flex-col rounded-2xl bg-white dark:bg-[#151E32] border border-[#E7E2D7] dark:border-[#24324F] p-2.5 shadow-[0_6px_18px_-12px_rgba(23,33,51,0.18)] hover:shadow-[0_12px_26px_-14px_rgba(23,33,51,0.28)] transition-all">
@@ -121,10 +124,17 @@ export function ProjectCard({
         <span aria-hidden="true">·</span>
         <span>{project.sizeMb} MB</span>
         <span aria-hidden="true">·</span>
-        <span className="inline-flex items-center gap-0.5 text-[#172133] dark:text-white font-semibold">
-          <Star className="w-3 h-3 fill-[#F5A623] text-[#F5A623]" />
-          {project.rating.toFixed(1)}
-        </span>
+        {effectiveRating > 0 ? (
+          <span className="inline-flex items-center gap-0.5 text-[#172133] dark:text-white font-semibold">
+            <Star className="w-3 h-3 fill-[#F5A623] text-[#F5A623]" />
+            {effectiveRating.toFixed(1)}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-0.5 text-[#8690A2] dark:text-[#6D7C96] font-semibold">
+            <Star className="w-3 h-3" />
+            —
+          </span>
+        )}
       </div>
 
       {/* Action button + QR square */}

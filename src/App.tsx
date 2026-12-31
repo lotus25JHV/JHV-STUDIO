@@ -33,12 +33,15 @@ import {
 } from './lib/firebase';
 import {
   createProject,
+  fetchAllFeedbackSummary,
   fetchProjects,
   fetchStudioConfig,
   fetchUserStars,
   incrementProjectDownload,
   ProjectFormInput,
+  RatingSummary,
   removeProject,
+  resetAllMetrics,
   saveStudioConfig,
   seedInitialCatalog,
   toggleProjectStar,
@@ -57,6 +60,7 @@ import {
 } from './types';
 import { FeaturedCarousel } from './components/FeaturedCarousel';
 import { ProjectCard } from './components/ProjectCard';
+import { RatingLeaderboard } from './components/RatingLeaderboard';
 import { Sidebar } from './components/Sidebar';
 import { QrModal } from './components/QrModal';
 import { ProjectModal } from './components/ProjectModal';
@@ -92,6 +96,7 @@ export default function App() {
   const [isLiveDb, setIsLiveDb] = useState(false);
   const [hasConfigInDb, setHasConfigInDb] = useState(false);
   const [starredIds, setStarredIds] = useState<Set<string>>(new Set());
+  const [ratingSummaries, setRatingSummaries] = useState<Record<string, RatingSummary>>({});
   const [seeding, setSeeding] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,6 +145,16 @@ export default function App() {
     return unsub;
   }, []);
 
+  // Load live rating summaries from feedback docs
+  const refreshRatingSummaries = useCallback(async () => {
+    try {
+      const summary = await fetchAllFeedbackSummary();
+      setRatingSummaries(summary);
+    } catch {
+      setRatingSummaries({});
+    }
+  }, []);
+
   // Load catalog from Firestore once auth state is ready
   const loadCatalog = useCallback(async (includeDrafts: boolean) => {
     try {
@@ -150,9 +165,11 @@ export default function App() {
       if (dbProjects.length > 0) {
         setProjects(dbProjects);
         setIsLiveDb(true);
+        refreshRatingSummaries();
       } else {
         setProjects(DEFAULT_PROJECTS);
         setIsLiveDb(false);
+        setRatingSummaries({});
       }
       if (dbConfig) {
         setStudioProfile(dbConfig);
@@ -163,8 +180,9 @@ export default function App() {
     } catch {
       setProjects(DEFAULT_PROJECTS);
       setIsLiveDb(false);
+      setRatingSummaries({});
     }
-  }, []);
+  }, [refreshRatingSummaries]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -209,14 +227,19 @@ export default function App() {
     if (sortBy === 'downloads') {
       sorted.sort((a, b) => b.downloads - a.downloads);
     } else if (sortBy === 'rating') {
-      sorted.sort((a, b) => b.rating - a.rating || b.starsCount - a.starsCount);
+      sorted.sort(
+        (a, b) =>
+          (ratingSummaries[b.id]?.average ?? b.rating) -
+            (ratingSummaries[a.id]?.average ?? a.rating) ||
+          b.starsCount - a.starsCount
+      );
     } else if (sortBy === 'newest') {
       sorted.sort((a, b) => b.version.localeCompare(a.version));
     } else {
       sorted.sort((a, b) => Number(b.featured) - Number(a.featured) || b.downloads - a.downloads);
     }
     return sorted;
-  }, [projects, activeCategory, platformFilter, searchQuery, sortBy]);
+  }, [projects, activeCategory, platformFilter, searchQuery, sortBy, ratingSummaries]);
 
   // Auth actions
   const handleSignIn = async () => {
@@ -383,6 +406,26 @@ export default function App() {
         )
       );
       showToast('No se pudo actualizar la estrella');
+    }
+  };
+
+  // Reset all project metrics to 0 (admin only)
+  const handleResetMetrics = async () => {
+    if (!isAdmin) return;
+    try {
+      if (isLiveDb) {
+        await resetAllMetrics(projects, hasConfigInDb);
+      }
+      setProjects((prev) =>
+        prev.map((p) => ({ ...p, downloads: 0, starsCount: 0, rating: 0 }))
+      );
+      setStudioProfile((prev) => ({ ...prev, weeklyDownloads: 0 }));
+      setSelectedProject((prev) =>
+        prev ? { ...prev, downloads: 0, starsCount: 0, rating: 0 } : null
+      );
+      showToast('Contadores reiniciados a 0');
+    } catch {
+      showToast('No se pudieron reiniciar los contadores');
     }
   };
 
@@ -667,6 +710,7 @@ export default function App() {
                       key={project.id}
                       project={project}
                       studioName={studioProfile.studioName}
+                      displayRating={ratingSummaries[project.id]?.average ?? project.rating}
                       onInspect={setSelectedProject}
                       onPrimaryAction={handlePrimaryAction}
                       onOpenQr={setQrProject}
@@ -675,6 +719,17 @@ export default function App() {
                 </div>
               )}
             </section>
+
+            {/* Live Rating Leaderboard for Games & Apps */}
+            <RatingLeaderboard
+              projects={projects}
+              ratingSummaries={ratingSummaries}
+              starredIds={starredIds}
+              isAdmin={isAdmin}
+              onInspect={setSelectedProject}
+              onToggleStar={handleToggleStar}
+              onResetMetrics={handleResetMetrics}
+            />
           </div>
 
           {/* Right Sidebar Column */}
@@ -731,6 +786,14 @@ export default function App() {
         isAdmin={isAdmin}
         isStarred={selectedProject ? starredIds.has(selectedProject.id) : false}
         isLiveDb={isLiveDb}
+        displayRating={
+          selectedProject
+            ? (ratingSummaries[selectedProject.id]?.average ?? selectedProject.rating)
+            : 0
+        }
+        ratingVotes={
+          selectedProject ? (ratingSummaries[selectedProject.id]?.count ?? 0) : 0
+        }
         onClose={() => setSelectedProject(null)}
         onPrimaryAction={handlePrimaryAction}
         onPlayEmbedded={(proj) => setPlayerProject(proj)}
@@ -743,6 +806,7 @@ export default function App() {
         }}
         onDelete={handleDeleteProject}
         onRequireLogin={() => setLoginPromptOpen(true)}
+        onFeedbackChange={refreshRatingSummaries}
         onToast={showToast}
       />
 

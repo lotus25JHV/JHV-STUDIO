@@ -199,7 +199,7 @@ export async function createProject(
     platforms: cleanPlatforms.length > 0 ? cleanPlatforms : ['Android APK'],
     version: input.version.trim().slice(0, 20) || 'v1.0',
     sizeMb: Math.max(0, Math.min(50000, Number(input.sizeMb) || 0)),
-    rating: Math.max(0, Math.min(5, Number(input.rating) || 4.8)),
+    rating: Math.max(0, Math.min(5, Number(input.rating) || 0)),
     downloads: 0,
     starsCount: 0,
     ageRating: input.ageRating.trim().slice(0, 8) || '3',
@@ -251,7 +251,7 @@ export async function updateProject(
     platforms: cleanPlatforms.length > 0 ? cleanPlatforms : ['Android APK'],
     version: input.version.trim().slice(0, 20) || 'v1.0',
     sizeMb: Math.max(0, Math.min(50000, Number(input.sizeMb) || 0)),
-    rating: Math.max(0, Math.min(5, Number(input.rating) || 4.8)),
+    rating: Math.max(0, Math.min(5, Number(input.rating) || 0)),
     ageRating: input.ageRating.trim().slice(0, 8) || '3',
     actionType: input.actionType,
     actionLabel: input.actionLabel.trim().slice(0, 30) || 'Descargar APK',
@@ -492,5 +492,64 @@ export async function deleteBugReport(reportId: string): Promise<void> {
     await deleteDoc(doc(db, REPORTS_COL, reportId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `${REPORTS_COL}/${reportId}`);
+  }
+}
+
+// ---------- Live Ratings Summary & Admin Reset ----------
+export interface RatingSummary {
+  average: number;
+  count: number;
+}
+
+export async function fetchAllFeedbackSummary(): Promise<Record<string, RatingSummary>> {
+  try {
+    const q = query(collection(db, FEEDBACK_COL), limit(100));
+    const snap = await getDocs(q);
+    const buckets: Record<string, { sum: number; count: number }> = {};
+    snap.forEach((docSnap) => {
+      const data = docSnap.data() as { projectId?: string; rating?: number };
+      if (!data.projectId || typeof data.rating !== 'number') return;
+      if (!buckets[data.projectId]) {
+        buckets[data.projectId] = { sum: 0, count: 0 };
+      }
+      buckets[data.projectId].sum += data.rating;
+      buckets[data.projectId].count += 1;
+    });
+    const result: Record<string, RatingSummary> = {};
+    Object.entries(buckets).forEach(([projectId, val]) => {
+      result[projectId] = {
+        average: Math.round((val.sum / val.count) * 10) / 10,
+        count: val.count,
+      };
+    });
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export async function resetAllMetrics(
+  projects: ProjectItem[],
+  hasConfigInDb: boolean
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    projects.forEach((proj) => {
+      batch.update(doc(db, PROJECTS_COL, proj.id), {
+        downloads: 0,
+        starsCount: 0,
+        rating: 0,
+        updatedAt: serverTimestamp(),
+      });
+    });
+    if (hasConfigInDb) {
+      batch.update(doc(db, STUDIO_COL, 'main'), {
+        weeklyDownloads: 0,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, PROJECTS_COL);
   }
 }
