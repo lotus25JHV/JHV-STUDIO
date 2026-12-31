@@ -1,3 +1,5 @@
+import { resolveAssetUrl } from '../lib/mediaUtils';
+
 export function DeveloperAvatar({ size = 86 }: { size?: number }) {
   return (
     <div
@@ -5,7 +7,7 @@ export function DeveloperAvatar({ size = 86 }: { size?: number }) {
       className="shrink-0 rounded-full overflow-hidden bg-[#FBD14B] ring-4 ring-white dark:ring-[#24324F] shadow-[0_6px_16px_-6px_rgba(23,33,51,0.28)] flex items-center justify-center p-2.5"
     >
       <img
-        src="/src/assets/images/jhv_programmer_desk.png"
+        src={resolveAssetUrl('/src/assets/images/jhv_programmer_desk.png')}
         alt="Avatar de Jhan Vera · Dev"
         referrerPolicy="no-referrer"
         className="w-full h-full object-contain"
@@ -17,7 +19,7 @@ export function DeveloperAvatar({ size = 86 }: { size?: number }) {
 export function DeskDeveloperIllustration() {
   return (
     <img
-      src="/src/assets/images/jhv_programmer_desk.png"
+      src={resolveAssetUrl('/src/assets/images/jhv_programmer_desk.png')}
       alt=""
       aria-hidden="true"
       referrerPolicy="no-referrer"

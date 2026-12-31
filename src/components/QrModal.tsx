@@ -14,14 +14,18 @@ export function QrModal({ project, onClose }: QrModalProps) {
   if (!project) return null;
 
   const SHARED_APP_URL =
-    'https://ais-pre-ih6rthrwzc35owhh7kmdvp-180825837042.us-east1.run.app';
+    typeof window !== 'undefined' &&
+    !window.location.hostname.includes('localhost') &&
+    !window.location.hostname.includes('ais-dev-')
+      ? `${window.location.origin}${import.meta.env.BASE_URL || '/'}`
+      : 'https://ais-pre-ih6rthrwzc35owhh7kmdvp-180825837042.us-east1.run.app';
   const candidate = project.downloadUrl || project.playUrl || '';
   const targetUrl =
     candidate &&
     !candidate.includes('jhvstudio.dev') &&
     !candidate.includes('ais-dev-')
       ? candidate
-      : `${SHARED_APP_URL}/#${project.id}`;
+      : `${SHARED_APP_URL}#${project.id}`;
 
   const handleCopy = async () => {
     try {

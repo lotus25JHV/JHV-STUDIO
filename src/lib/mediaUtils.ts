@@ -89,3 +89,12 @@ export function removeLocalCover(projectId: string): void {
 export function formatBytesToMb(bytes: number): number {
   return Math.round((bytes / (1024 * 1024)) * 10) / 10;
 }
+
+export function resolveAssetUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('/src/assets/')) {
+    const base = import.meta.env.BASE_URL || '/';
+    return `${base.endsWith('/') ? base : `${base}/`}${url.slice(1)}`;
+  }
+  return url;
+}

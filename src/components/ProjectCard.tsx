@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Globe, QrCode, Smartphone, Star } from 'lucide-react';
 import { isApkProject, ProjectItem } from '../types';
-import { getLocalCover } from '../lib/mediaUtils';
+import { getLocalCover, resolveAssetUrl } from '../lib/mediaUtils';
 import { BlueprintFallbackCover } from './StudioIllustrations';
 
 interface ProjectCardProps {
@@ -39,7 +39,7 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const localCover = getLocalCover(project.id);
-  const effectiveCover = localCover || project.coverUrl;
+  const effectiveCover = localCover || resolveAssetUrl(project.coverUrl);
   const showImage = Boolean(effectiveCover) && !imgFailed;
   const buttonStyle = ACTION_BUTTON_STYLES[project.coverTheme] || ACTION_BUTTON_STYLES.amber;
   const barStyle = HEADER_BAR_STYLES[project.coverTheme] || HEADER_BAR_STYLES.amber;

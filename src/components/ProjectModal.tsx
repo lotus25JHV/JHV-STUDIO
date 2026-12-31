@@ -22,7 +22,7 @@ import {
   deleteProjectFeedback,
   fetchProjectFeedback,
 } from '../lib/firestoreService';
-import { getLocalCover, toYoutubeEmbedUrl } from '../lib/mediaUtils';
+import { getLocalCover, resolveAssetUrl, toYoutubeEmbedUrl } from '../lib/mediaUtils';
 import { isApkProject, ProjectFeedback, ProjectItem } from '../types';
 import { BlueprintFallbackCover } from './StudioIllustrations';
 
@@ -74,9 +74,9 @@ export function ProjectModal({
     if (!project) return [];
     const urls = [
       localCover || '',
-      project.heroUrl || '',
-      ...(project.screenshots || []),
-      project.coverUrl || '',
+      resolveAssetUrl(project.heroUrl || ''),
+      ...(project.screenshots || []).map((s) => resolveAssetUrl(s)),
+      resolveAssetUrl(project.coverUrl || ''),
     ].filter(Boolean);
     return Array.from(new Set(urls));
   }, [project, localCover]);

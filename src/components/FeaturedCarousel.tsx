@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Flame, Play } from 'lucide-react';
 import { ProjectItem } from '../types';
+import { resolveAssetUrl } from '../lib/mediaUtils';
 
 interface FeaturedCarouselProps {
   projects: ProjectItem[];
@@ -35,7 +36,7 @@ export function FeaturedCarousel({
   if (displaySlides.length === 0) return null;
 
   const current = displaySlides[activeIndex] || displaySlides[0];
-  const bgImage = current.heroUrl || current.coverUrl;
+  const bgImage = resolveAssetUrl(current.heroUrl || current.coverUrl);
 
   const handlePrev = () => {
     setActiveIndex((prev) => (prev - 1 + displaySlides.length) % displaySlides.length);

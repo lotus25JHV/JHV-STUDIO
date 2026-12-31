@@ -13,6 +13,7 @@ import {
   formatBytesToMb,
   getLocalCover,
   resizeImageToDataUrl,
+  resolveAssetUrl,
   saveLocalCover,
 } from '../lib/mediaUtils';
 import {
@@ -352,7 +353,7 @@ export function UploadProjectModal({
             <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#162744] shrink-0 border border-[#E7E2D7] dark:border-[#24324F]">
               {localPreview || coverUrl ? (
                 <img
-                  src={localPreview || coverUrl}
+                  src={localPreview || resolveAssetUrl(coverUrl)}
                   alt="Vista previa"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
@@ -590,7 +591,7 @@ export function UploadProjectModal({
                     >
                       <div className="w-full h-11 rounded overflow-hidden bg-[#10213E] mb-1">
                         <img
-                          src={preset.url}
+                          src={resolveAssetUrl(preset.url)}
                           alt={preset.label}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"

@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { ProjectItem } from '../types';
+import { resolveAssetUrl } from '../lib/mediaUtils';
 
 interface WebPlayerModalProps {
   project: ProjectItem | null;
@@ -141,7 +142,7 @@ export function WebPlayerModal({
             <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center overflow-hidden">
               {project.heroUrl || project.coverUrl ? (
                 <img
-                  src={project.heroUrl || project.coverUrl}
+                  src={resolveAssetUrl(project.heroUrl || project.coverUrl)}
                   alt={project.title}
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover opacity-25 blur-[2px]"

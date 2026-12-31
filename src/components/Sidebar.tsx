@@ -51,7 +51,11 @@ export function Sidebar({
   const hasBuilding = projects.some((p) => p.buildStatus === 'building');
 
   const SHARED_APP_URL =
-    'https://ais-pre-ih6rthrwzc35owhh7kmdvp-180825837042.us-east1.run.app';
+    typeof window !== 'undefined' &&
+    !window.location.hostname.includes('localhost') &&
+    !window.location.hostname.includes('ais-dev-')
+      ? `${window.location.origin}${import.meta.env.BASE_URL || '/'}`
+      : 'https://ais-pre-ih6rthrwzc35owhh7kmdvp-180825837042.us-east1.run.app';
   const rawInstallLink = (profile.installBaseUrl || '').trim();
   const isPlaceholder =
     !rawInstallLink ||
